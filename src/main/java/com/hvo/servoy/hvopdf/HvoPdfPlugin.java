@@ -2,11 +2,14 @@ package com.hvo.servoy.hvopdf;
 
 import com.servoy.j2db.plugins.IClientPlugin;
 import com.servoy.j2db.plugins.IClientPluginAccess;
+import com.servoy.j2db.plugins.IIconProvider;
 import com.servoy.j2db.plugins.PluginException;
 import com.servoy.j2db.scripting.IScriptable;
 
 import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import java.beans.PropertyChangeEvent;
+import java.net.URL;
 import java.util.Properties;
 
 /**
@@ -17,7 +20,7 @@ import java.util.Properties;
  * Servoy ruft getScriptObject() auf, um die eigentliche API bereitzustellen.
  * Die API-Methoden sind in HvoPdfProvider implementiert.
  */
-public class HvoPdfPlugin implements IClientPlugin {
+public class HvoPdfPlugin implements IClientPlugin, IIconProvider {
 
     private HvoPdfProvider provider;
 
@@ -42,10 +45,15 @@ public class HvoPdfPlugin implements IClientPlugin {
         return provider;
     }
 
-    /** Kein Icon nötig — null ist erlaubt */
     @Override
     public Icon getImage() {
-        return null;
+        URL url = getIconUrl();
+        return url != null ? new ImageIcon(url) : null;
+    }
+
+    @Override
+    public URL getIconUrl() {
+        return this.getClass().getResource("images/hvopdf.png");
     }
 
     @Override

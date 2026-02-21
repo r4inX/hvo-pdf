@@ -4,13 +4,15 @@
     xsi:schemaLocation="http://www.servoy.com/extension http://www.servoy.com/schema/servoy-extension-1.xsd">
   <extension-id>com.hvo.servoy.hvopdf</extension-id>
   <extension-name>HVO PDF Plugin</extension-name>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <dependencies>
     <servoy>
       <min-version>2024.3.0</min-version>
     </servoy>
   </dependencies>
   <info>
+    <vendor>HV-Office GmbH</vendor>
+    <icon path="images/hvopdf.png"/>
     <description>Plugin fuer PDF/A-3b Konvertierung, ZUGFeRD/Factur-X XML-Einbettung, PDF-Pruefung, Bildnormalisierung und PDF-Zusammenfuehrung.</description>
   </info>
   <requiresRestart/>
