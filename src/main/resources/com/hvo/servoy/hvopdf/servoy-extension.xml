@@ -1,0 +1,286 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<servoyextension>
+  <servoydoc>
+    <plugins>
+      <object clientSupport="ng,wc,sc" publicName="hvopdf" qualifiedName="com.hvo.servoy.hvopdf.HvoPdfProvider" scriptingName="plugins.hvopdf">
+        <functions>
+          <function clientSupport="ng,wc,sc" name="checkPdfA">
+            <argumentsTypes>
+              <argumentType typecode="[B"/>
+            </argumentsTypes>
+            <return type="com.servoy.j2db.documentation.scripting.docs.String" typecode="java.lang.String"><![CDATA[JSON-String mit PDF/A-Status und Dokumentinformationen]]></return>
+            <descriptions>
+              <description clientSupport="ng,wc,sc"><![CDATA[Prueft den PDF/A-Konformitaetsstatus einer PDF anhand ihrer XMP-Metadaten
+und gibt detaillierte Informationen als JSON-String zurueck.
+<p>
+<b>Rueckgabe-Felder des JSON-Objekts:</b>
+<ul>
+  <li><b>isPdfA</b>        {Boolean}  â€“ true wenn PDF/A-Metadaten vorhanden sind</li>
+  <li><b>part</b>          {Number}   â€“ PDF/A-Teil (1, 2 oder 3), oder null</li>
+  <li><b>conformance</b>   {String}   â€“ Konformitaetsstufe ('A', 'B', 'U'), oder null</li>
+  <li><b>label</b>         {String}   â€“ Lesbare Zusammenfassung, z.B. 'PDF/A-3B' oder 'Kein PDF/A'</li>
+  <li><b>outputIntents</b> {Number}   â€“ Anzahl der OutputIntents (>0 noetig fuer PDF/A)</li>
+  <li><b>embeddedFiles</b> {String[]} â€“ Namen aller eingebetteten Dateien</li>
+  <li><b>pageCount</b>     {Number}   â€“ Seitenanzahl</li>
+  <li><b>error</b>         {String}   â€“ Fehlermeldung bei Ausnahme, sonst null</li>
+</ul>
+<p>
+Hinweis: Diese Methode prueft nur die Metadaten-Deklaration, keine vollstaendige
+ISO-19005-Validierung. Fuer vollstaendige Validierung veraPDF verwenden.]]></description>
+            </descriptions>
+            <summaries>
+              <summary clientSupport="ng,wc,sc"><![CDATA[Prueft den PDF/A-Konformitaetsstatus einer PDF anhand ihrer XMP-Metadaten
+und gibt detaillierte Informationen als JSON-String zurueck.]]></summary>
+            </summaries>
+            <samples>
+              <sample clientSupport="ng,wc,sc"><![CDATA[// Status einer unbekannten PDF pruefen:
+var pdfBytes = plugins.file.readFile('C:/temp/dokument.pdf');
+var json     = plugins.hvopdf.checkPdfA(pdfBytes);
+var info     = JSON.parse(json);
+
+if (info.isPdfA) {
+    application.output('PDF/A-Standard: ' + info.label);           // z.B. "PDF/A-3B"
+    application.output('OutputIntents:  ' + info.outputIntents);   // z.B. 1
+    application.output('Eingebettete Dateien: ' + info.embeddedFiles.join(', '));
+} else {
+    application.output('Kein PDF/A-Dokument â€“ muss konvertiert werden');
+}
+
+// Nach convertToPdfA3 pruefen:
+var pdfa3 = plugins.hvopdf.convertToPdfA3(pdfBytes, xmlBytes);
+var check = JSON.parse(plugins.hvopdf.checkPdfA(pdfa3));
+application.output(check.label + ', ' + check.embeddedFiles.length + ' Dateien eingebettet');]]></sample>
+            </samples>
+            <parameters>
+              <parameter name="pdfBytes" type="byte[]" typecode="[B">
+                <description><![CDATA[PDF-Dokument als Byte-Array (z.B. von plugins.file.readFile())]]></description>
+              </parameter>
+            </parameters>
+          </function>
+          <function clientSupport="ng,wc,sc" name="convertToPdfA3">
+            <argumentsTypes>
+              <argumentType typecode="[B"/>
+              <argumentType typecode="[B"/>
+            </argumentsTypes>
+            <return type="byte[]" typecode="[B"><![CDATA[PDF/A-3b-konformes Dokument als Byte-Array mit eingebetteter XML]]></return>
+            <descriptions>
+              <description clientSupport="ng,wc,sc"><![CDATA[Konvertiert eine PDF-Datei in den ISO-Standard PDF/A-3b und bettet optional
+eine ZUGFeRD- oder Factur-X-XML als assoziierte Datei ein.
+<p>
+Die Methode fuehrt folgende Schritte aus:
+(1) sRGB-OutputIntent hinzufuegen,
+(2) ISO-konforme PDF/A-3b XMP-Metadaten setzen,
+(3) XML als Embedded File mit AFRelationship einbetten.
+<p>
+Kurzform ohne Optionen â€“ verwendet Standardwerte (Dateiname: zugferd-invoice.xml).
+Fuer individuelle Einstellungen siehe Ueberladung mit options-Parameter.]]></description>
+            </descriptions>
+            <summaries>
+              <summary clientSupport="ng,wc,sc"><![CDATA[Konvertiert eine PDF-Datei in den ISO-Standard PDF/A-3b und bettet optional
+eine ZUGFeRD- oder Factur-X-XML als assoziierte Datei ein.]]></summary>
+            </summaries>
+            <samples>
+              <sample clientSupport="ng,wc,sc"><![CDATA[// Einfache Konvertierung ohne XML:
+var pdfBytes = plugins.file.readFile('C:/temp/rechnung.pdf');
+var pdfa3    = plugins.hvopdf.convertToPdfA3(pdfBytes, null);
+plugins.file.writeFile('C:/temp/rechnung_pdfa3.pdf', pdfa3);
+
+// Konvertierung mit ZUGFeRD-XML einbetten:
+var pdfBytes = plugins.file.readFile('C:/temp/rechnung.pdf');
+var xmlBytes = plugins.file.readFile('C:/temp/zugferd.xml');
+var pdfa3    = plugins.hvopdf.convertToPdfA3(pdfBytes, xmlBytes);
+plugins.file.writeFile('C:/temp/rechnung_zugferd.pdf', pdfa3);]]></sample>
+            </samples>
+            <parameters>
+              <parameter name="pdfBytes" type="byte[]" typecode="[B">
+                <description><![CDATA[Quell-PDF als Byte-Array (z.B. von plugins.file.readFile())]]></description>
+              </parameter>
+              <parameter name="xmlBytes" type="byte[]" typecode="[B">
+                <description><![CDATA[ZUGFeRD/Factur-X XML als Byte-Array, oder null fuer reine PDF/A-3b Konvertierung ohne Einbettung]]></description>
+              </parameter>
+            </parameters>
+          </function>
+          <function clientSupport="ng,wc,sc" name="convertToPdfA3">
+            <argumentsTypes>
+              <argumentType typecode="[B"/>
+              <argumentType typecode="[B"/>
+              <argumentType typecode="java.lang.Object"/>
+            </argumentsTypes>
+            <return type="byte[]" typecode="[B"><![CDATA[PDF/A-3b-konformes Dokument als Byte-Array mit eingebetteter XML]]></return>
+            <descriptions>
+              <description clientSupport="ng,wc,sc"><![CDATA[Konvertiert eine PDF-Datei in den ISO-Standard PDF/A-3b und bettet optional
+eine ZUGFeRD- oder Factur-X-XML als assoziierte Datei ein.
+<p>
+Das options-Objekt kann folgende Felder enthalten:
+<ul>
+  <li><b>xmlFilename</b> {String} â€“ Dateiname der eingebetteten XML (default: 'zugferd-invoice.xml')</li>
+  <li><b>creator</b>    {String} â€“ Ersteller-Eintrag im XMP (default: 'HVO PDF Plugin')</li>
+  <li><b>title</b>      {String} â€“ Dokumenttitel im XMP (default: leer)</li>
+  <li><b>afRelationship</b> {String} â€“ 'Data' | 'Source' | 'Alternative' | 'Supplement' (default: 'Data')</li>
+</ul>]]></description>
+            </descriptions>
+            <summaries>
+              <summary clientSupport="ng,wc,sc"><![CDATA[Konvertiert eine PDF-Datei in den ISO-Standard PDF/A-3b und bettet optional
+eine ZUGFeRD- oder Factur-X-XML als assoziierte Datei ein.]]></summary>
+            </summaries>
+            <samples>
+              <sample clientSupport="ng,wc,sc"><![CDATA[// Vollstaendige Konvertierung mit allen Optionen:
+var pdfBytes = plugins.file.readFile('C:/temp/rechnung.pdf');
+var xmlBytes = plugins.file.readFile('C:/temp/zugferd.xml');
+var pdfa3 = plugins.hvopdf.convertToPdfA3(pdfBytes, xmlBytes, {
+    xmlFilename:    'factur-x.xml',
+    creator:        'Buchhaltung GmbH',
+    title:          'Rechnung RE-2026-001',
+    afRelationship: 'Data'
+});
+plugins.file.writeFile('C:/temp/RE-2026-001_zugferd.pdf', pdfa3);
+
+// Nachpruefung ob alles eingebettet wurde:
+var check = JSON.parse(plugins.hvopdf.checkPdfA(pdfa3));
+application.output('PDF/A-Status: ' + check.label);        // "PDF/A-3B"
+application.output('Eingebettet:  ' + check.embeddedFiles); // ["factur-x.xml"]]]></sample>
+            </samples>
+            <parameters>
+              <parameter name="pdfBytes" type="byte[]" typecode="[B">
+                <description><![CDATA[Quell-PDF als Byte-Array (z.B. von plugins.file.readFile())]]></description>
+              </parameter>
+              <parameter name="xmlBytes" type="byte[]" typecode="[B">
+                <description><![CDATA[ZUGFeRD/Factur-X XML als Byte-Array, oder null fuer reine Konvertierung]]></description>
+              </parameter>
+              <parameter name="options" type="com.servoy.j2db.documentation.scripting.docs.Object" typecode="java.lang.Object">
+                <description><![CDATA[JS-Objekt mit optionalen Konfigurationsparametern (xmlFilename, creator, title, afRelationship), oder null fuer Standardwerte]]></description>
+              </parameter>
+            </parameters>
+          </function>
+          <function clientSupport="ng,wc,sc" name="getPdfInfo">
+            <argumentsTypes>
+              <argumentType typecode="[B"/>
+            </argumentsTypes>
+            <return type="com.servoy.j2db.documentation.scripting.docs.String" typecode="java.lang.String"><![CDATA[JSON-String mit Metadaten (pageCount, title, author, creator, producer, subject, pdfVersion)]]></return>
+            <descriptions>
+              <description clientSupport="ng,wc,sc"><![CDATA[Liest Dokument-Metadaten und technische Basisinformationen aus einer PDF aus
+und gibt sie als JSON-String zurueck.
+<p>
+<b>Rueckgabe-Felder des JSON-Objekts:</b>
+<ul>
+  <li><b>pageCount</b>  {Number} â€“ Seitenanzahl</li>
+  <li><b>title</b>      {String} â€“ Dokumenttitel (oder null)</li>
+  <li><b>author</b>     {String} â€“ Autor (oder null)</li>
+  <li><b>creator</b>    {String} â€“ Erstellende Anwendung (oder null)</li>
+  <li><b>producer</b>   {String} â€“ PDF-Erzeugerprogramm (oder null)</li>
+  <li><b>subject</b>    {String} â€“ Betreff (oder null)</li>
+  <li><b>pdfVersion</b> {String} â€“ PDF-Version, z.B. '1.7'</li>
+  <li><b>error</b>      {String} â€“ Fehlermeldung bei Ausnahme (nur bei Fehler vorhanden)</li>
+</ul>]]></description>
+            </descriptions>
+            <summaries>
+              <summary clientSupport="ng,wc,sc"><![CDATA[Liest Dokument-Metadaten und technische Basisinformationen aus einer PDF aus
+und gibt sie als JSON-String zurueck.]]></summary>
+            </summaries>
+            <samples>
+              <sample clientSupport="ng,wc,sc"><![CDATA[// Metadaten einer PDF ausgeben:
+var pdfBytes = plugins.file.readFile('C:/temp/dokument.pdf');
+var json     = plugins.hvopdf.getPdfInfo(pdfBytes);
+var info     = JSON.parse(json);
+
+application.output('Seiten:    ' + info.pageCount);
+application.output('Titel:     ' + info.title);
+application.output('Autor:     ' + info.author);
+application.output('Creator:   ' + info.creator);
+application.output('Producer:  ' + info.producer);
+application.output('PDF-Ver.:  ' + info.pdfVersion);
+
+// In einem Datensatz speichern:
+foundset.getSelectedRecord().pdf_pagecount = info.pageCount;
+foundset.getSelectedRecord().pdf_version   = info.pdfVersion;]]></sample>
+            </samples>
+            <parameters>
+              <parameter name="pdfBytes" type="byte[]" typecode="[B">
+                <description><![CDATA[PDF-Dokument als Byte-Array (z.B. von plugins.file.readFile())]]></description>
+              </parameter>
+            </parameters>
+          </function>
+          <function clientSupport="ng,wc,sc" name="mergePdfs">
+            <argumentsTypes>
+              <argumentType typecode="java.lang.Object"/>
+            </argumentsTypes>
+            <return type="byte[]" typecode="[B"><![CDATA[Zusammengefuehrtes PDF als Byte-Array]]></return>
+            <descriptions>
+              <description clientSupport="ng,wc,sc"><![CDATA[Fuehrt zwei oder mehr PDF-Dokumente in der angegebenen Reihenfolge zu
+einem einzigen PDF zusammen. Alle Seiten aller Eingabe-PDFs werden
+in das Ergebnis uebernommen.
+<p>
+Das Eingabe-Array muss mindestens 2 Elemente enthalten. Jedes Element
+muss ein Byte-Array sein (z.B. vom plugins.file.readFile()-Aufruf).]]></description>
+            </descriptions>
+            <summaries>
+              <summary clientSupport="ng,wc,sc"><![CDATA[Fuehrt zwei oder mehr PDF-Dokumente in der angegebenen Reihenfolge zu
+einem einzigen PDF zusammen.]]></summary>
+            </summaries>
+            <samples>
+              <sample clientSupport="ng,wc,sc"><![CDATA[// Zwei PDFs zusammenfuehren:
+var pdf1   = plugins.file.readFile('C:/temp/deckblatt.pdf');
+var pdf2   = plugins.file.readFile('C:/temp/inhalt.pdf');
+var merged = plugins.hvopdf.mergePdfs([pdf1, pdf2]);
+plugins.file.writeFile('C:/temp/gesamt.pdf', merged);
+
+// Beliebig viele PDFs zusammenfuehren:
+var pdfs = [];
+for (var i = 1; i <= 5; i++) {
+    pdfs.push(plugins.file.readFile('C:/temp/kapitel_' + i + '.pdf'));
+}
+var result = plugins.hvopdf.mergePdfs(pdfs);
+plugins.file.writeFile('C:/temp/buch.pdf', result);
+
+// Seitenzahl nach dem Merge pruefen:
+var info = JSON.parse(plugins.hvopdf.getPdfInfo(result));
+application.output('Gesamtseiten: ' + info.pageCount);]]></sample>
+            </samples>
+            <parameters>
+              <parameter name="pdfArray" type="com.servoy.j2db.documentation.scripting.docs.Object" typecode="java.lang.Object">
+                <description><![CDATA[JavaScript-Array mit mindestens 2 PDF-Byte-Arrays]]></description>
+              </parameter>
+            </parameters>
+          </function>
+          <function clientSupport="ng,wc,sc" name="normalizeLogo">
+            <argumentsTypes>
+              <argumentType typecode="[B"/>
+            </argumentsTypes>
+            <return type="byte[]" typecode="[B"><![CDATA[Normalisiertes RGB-JPEG als Byte-Array ohne Transparenz, sicher fuer PDF/A-3b]]></return>
+            <descriptions>
+              <description clientSupport="ng,wc,sc"><![CDATA[Normalisiert ein Bild (PNG, JPG, GIF, BMP) fuer die sichere Einbettung in PDF/A-3b:
+Konvertiert auf sRGB-Farbraum und ersetzt Transparenz (Alpha-Kanal) durch
+einen weissen Hintergrund. Ausgabe ist immer ein RGB-JPEG.
+<p>
+<b>Warum noetig:</b> Logos mit Alpha-Kanal (RGBA-PNG) erzeugen in JasperReports
+und Flying Saucer PDF-SoftMasks, die von PDF/A-Validatoren (veraPDF) als
+Konformitaetsverstoesse gemeldet werden. Diese Methode entfernt den Alpha-Kanal
+vor der Berichts-Generierung.]]></description>
+            </descriptions>
+            <summaries>
+              <summary clientSupport="ng,wc,sc"><![CDATA[Normalisiert ein Bild (PNG, JPG, GIF, BMP) fuer die sichere Einbettung in PDF/A-3b:
+Konvertiert auf sRGB-Farbraum und ersetzt Transparenz (Alpha-Kanal) durch
+einen weissen Hintergrund.]]></summary>
+            </summaries>
+            <samples>
+              <sample clientSupport="ng,wc,sc"><![CDATA[// Logo vor JasperReport-Generierung normalisieren:
+var logoRaw   = plugins.file.readFile('C:/logos/firmenlogo.png');
+var logoClean = plugins.hvopdf.normalizeLogo(logoRaw);
+// logoClean als RGB-JPEG in den Report einbinden
+plugins.file.writeFile('C:/logos/firmenlogo_normalized.jpg', logoClean);
+
+// Validation ob Ausgabe ein JPEG ist (Magic Bytes FF D8):
+var b = new java.io.ByteArrayInputStream(logoClean);
+application.output('JPEG: ' + (logoClean[0] == -1 && logoClean[1] == -40)); // true]]></sample>
+            </samples>
+            <parameters>
+              <parameter name="imageBytes" type="byte[]" typecode="[B">
+                <description><![CDATA[Quellbild als Byte-Array (PNG, JPEG, GIF oder BMP)]]></description>
+              </parameter>
+            </parameters>
+          </function>
+        </functions>
+      </object>
+    </plugins>
+  </servoydoc>
+</servoyextension>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.hvo.servoy</groupId>
+    <artifactId>hvo-pdf-plugin</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
+    <name>HVO PDF Servoy Plugin</name>
+
+    <properties>
+        <!-- Servoy SDK braucht Java 21 (class file version 65) -->
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Pfad zur lokalen Servoy-Installation -->
+        <servoy.dir>C:/Servoys/servoy_4123</servoy.dir>
+    </properties>
+
+    <dependencies>
+
+        <!--
+            SERVOY SDK JARs — nur zum Kompilieren nötig, NICHT in den JAR bündeln.
+            Servoy lädt diese selbst beim Start.
+            "system" scope = wir zeigen direkt auf die lokale Datei.
+        -->
+        <dependency>
+            <groupId>com.servoy</groupId>
+            <artifactId>servoy_shared</artifactId>
+            <version>2025.12.1.4123</version>
+            <scope>system</scope>
+            <systemPath>${servoy.dir}/developer/plugins/servoy_shared_2025.12.1.4123.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>org.eclipse.dltk</groupId>
+            <artifactId>javascript.rhino</artifactId>
+            <version>1.8.0</version>
+            <scope>system</scope>
+            <systemPath>${servoy.dir}/developer/plugins/org.eclipse.dltk.javascript.rhino_1.8.0.s11.jar</systemPath>
+        </dependency>
+
+        <!--
+            PDFBox + fontbox + pdfbox-io — NICHT bündeln.
+            Liegen schon in Servoy unter: application_server/plugins/pdf_output/
+            "provided" scope = nur zum Kompilieren, kommt zur Laufzeit von Servoy.
+        -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.4</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>fontbox</artifactId>
+            <version>3.0.4</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!--
+            xmpbox — MUSS gebündelt werden: fehlt im Servoy pdf_output-Ordner.
+            Wird für korrekte PDF/A-3b XMP-Metadaten benötigt.
+            Größe: ~120 KB
+        -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>xmpbox</artifactId>
+            <version>3.0.4</version>
+            <scope>compile</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+                Uber-JAR: bündelt xmpbox (fehlt in Servoy).
+                PDFBox, Fontbox, Servoy-SDK werden NICHT gebündelt (kommen von Servoy).
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.5.3</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals><goal>shade</goal></goals>
+                        <configuration>
+                            <shadedArtifactAttached>false</shadedArtifactAttached>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <filters>
+                                <!-- Signatur-Dateien entfernen (verhindert SecurityException) -->
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                                <!-- PDFBox & Co. ausschließen — kommen von Servoy -->
+                                <filter>
+                                    <artifact>org.apache.pdfbox:pdfbox</artifact>
+                                    <excludes><exclude>**</exclude></excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>org.apache.pdfbox:fontbox</artifact>
+                                    <excludes><exclude>**</exclude></excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>org.apache.pdfbox:pdfbox-io</artifact>
+                                    <excludes><exclude>**</exclude></excludes>
+                                </filter>
+                                <!-- Servoy SDK ausschließen -->
+                                <filter>
+                                    <artifact>com.servoy:servoy_shared</artifact>
+                                    <excludes><exclude>**</exclude></excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>org.eclipse.dltk:javascript.rhino</artifact>
+                                    <excludes><exclude>**</exclude></excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
